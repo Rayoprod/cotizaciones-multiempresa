@@ -52,6 +52,23 @@ export class SupabaseService {
     return data?.user ?? null;
   }
 
+  /**
+   * Envía el correo con el enlace para elegir una contraseña nueva. Supabase
+   * responde igual exista o no la cuenta, así que no revela quién está registrado.
+   */
+  async enviarEnlaceRecuperacion(email: string): Promise<void> {
+    const { error } = await this.client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}/restablecer`
+    });
+    if (error) throw error;
+  }
+
+  /** La contraseña de la sesión actual, incluida la que abre el enlace del correo. */
+  async cambiarContrasena(password: string): Promise<void> {
+    const { error } = await this.client.auth.updateUser({ password });
+    if (error) throw error;
+  }
+
   // ─── EMPRESAS DEL USUARIO ─────────────────────────────────────────────────
 
   /**
@@ -689,6 +706,13 @@ export class SupabaseService {
     const { error } = await this.client
       .from('profiles').update({ nombre }).eq('id', id);
     if (error) throw error;
+  }
+
+  /** Solo el superadmin. Lo cambia en la cuenta de acceso y en el perfil; la contraseña no cambia. */
+  async cambiarCorreoUsuario(id: string, email: string): Promise<string> {
+    const { data, error } = await this.client.rpc('admin_cambiar_correo', { p_user_id: id, p_email: email });
+    if (error) throw error;
+    return (data as { email: string }).email;
   }
 
   async actualizarRolUsuario(id: string, rol: string): Promise<void> {

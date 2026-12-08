@@ -20,7 +20,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputSwitchModule } from 'primeng/inputswitch';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { IAsignacionEmpresa, IEmpresa, RolEmpresa, RolGlobal } from '../../models';
+import { IAsignacionEmpresa, IEmpresa, RolEmpresa, RolGlobal, normalizarCorreo, problemaDelCorreo } from '../../models';
 
 interface Usuario {
   id: string;
@@ -76,6 +76,8 @@ export class UsuariosComponent implements OnInit {
   usuarios: Usuario[] = [];
   cargando = true;
   terminoBusqueda: string = '';
+  /** Mostrar solo las cuentas cuyo correo hay que corregir. */
+  soloCorreosPorCorregir = false;
 
   todasLasEmpresas: IEmpresa[] = [];
   private nombresEmpresa = new Map<string, string>();
@@ -95,6 +97,8 @@ export class UsuariosComponent implements OnInit {
   usuarioSeleccionado: Usuario | null = null;
   borradorSuperadmin  = false;
   borradorNombre      = '';
+  borradorCorreo      = '';
+  enviandoEnlace      = false;
   /** empresa_id → rol del usuario seleccionado en esa empresa. */
   empresasAsignadas = new Map<string, RolEmpresa>();
   guardandoAcceso     = false;
@@ -145,8 +149,9 @@ export class UsuariosComponent implements OnInit {
 
   get usuariosFiltrados(): Usuario[] {
     const q = (this.terminoBusqueda || '').trim().toLowerCase();
-    if (!q) return this.usuarios;
-    return this.usuarios.filter(u =>
+    const base = this.soloCorreosPorCorregir ? this.usuarios.filter(u => this.correoPorCorregir(u)) : this.usuarios;
+    if (!q) return base;
+    return base.filter(u =>
       (u.nombre && u.nombre.toLowerCase().includes(q)) ||
       (u.email && u.email.toLowerCase().includes(q)) ||
       (u.id && u.id.toLowerCase().includes(q)) ||
@@ -169,6 +174,28 @@ export class UsuariosComponent implements OnInit {
   /** Cuentas que no son superadmin y no tienen ninguna empresa: no pueden hacer nada. */
   get usuariosSinEmpresas(): number {
     return this.usuarios.filter(u => u.rol !== 'admin' && !(this.asignaciones.get(u.id)?.length)).length;
+  }
+
+  /** Un correo mal escrito o inventado: esa persona no podría recuperar su contraseña. */
+  correoPorCorregir(usuario: Usuario): boolean {
+    return problemaDelCorreo(usuario.email) !== null;
+  }
+
+  get cantidadCorreosPorCorregir(): number {
+    return this.usuarios.filter(u => this.correoPorCorregir(u)).length;
+  }
+
+  /** Lo que está mal en el correo que se está escribiendo, si ya cambió. */
+  get problemaCorreoNuevo(): string | null {
+    return this.nuevoEmail.trim() ? problemaDelCorreo(this.nuevoEmail) : null;
+  }
+
+  get problemaBorradorCorreo(): string | null {
+    return problemaDelCorreo(this.borradorCorreo);
+  }
+
+  get correoCambiado(): boolean {
+    return normalizarCorreo(this.borradorCorreo) !== normalizarCorreo(this.usuarioSeleccionado?.email);
   }
 
   esUnoMismo(usuario: Usuario | null): boolean {
@@ -199,6 +226,12 @@ export class UsuariosComponent implements OnInit {
   async crearUsuario() {
     if (!this.nuevoEmail || !this.nuevoPassword) {
       this.errorModal = 'Email y contraseña son obligatorios.';
+      this.cdr.markForCheck();
+      return;
+    }
+    const problema = problemaDelCorreo(this.nuevoEmail);
+    if (problema) {
+      this.errorModal = problema;
       this.cdr.markForCheck();
       return;
     }
@@ -289,6 +322,7 @@ export class UsuariosComponent implements OnInit {
     this.usuarioSeleccionado = usuario;
     this.borradorSuperadmin  = usuario.rol === 'admin';
     this.borradorNombre      = usuario.nombre ?? '';
+    this.borradorCorreo      = usuario.email ?? '';
     this.empresasAsignadas   = new Map((this.asignaciones.get(usuario.id) ?? []).map(a => [a.empresa_id, a.rol]));
     this.drawerVisible       = true;
     this.cdr.markForCheck();
@@ -320,6 +354,10 @@ export class UsuariosComponent implements OnInit {
     if (!usuario) return;
     const eraSuperadmin = usuario.rol === 'admin';
 
+    if (this.correoCambiado && this.problemaBorradorCorreo) {
+      this.msg.add({ severity: 'warn', summary: 'Revisa el correo', detail: this.problemaBorradorCorreo });
+      return;
+    }
     if (eraSuperadmin && !this.borradorSuperadmin && this.esUnoMismo(usuario)) {
       this.msg.add({ severity: 'warn', summary: 'No permitido', detail: 'No puedes quitarte tu propio acceso de superadmin.' });
       return;
@@ -343,6 +381,11 @@ export class UsuariosComponent implements OnInit {
     this.guardandoAcceso = true;
     this.cdr.markForCheck();
     try {
+      // Primero el correo: si ya lo usa otra cuenta, no se guarda nada más.
+      if (this.correoCambiado) {
+        usuario.email = await this.supabase.cambiarCorreoUsuario(usuario.id, this.borradorCorreo);
+        if (this.esUnoMismo(usuario)) this.msg.add({ severity: 'info', summary: 'Tu correo cambió', detail: `Desde ahora entras con ${usuario.email}.`, life: 8000 });
+      }
       const nombre = this.borradorNombre.trim() || null;
       if (nombre !== (usuario.nombre ?? null)) {
         await this.supabase.actualizarNombreUsuario(usuario.id, nombre);
@@ -365,6 +408,27 @@ export class UsuariosComponent implements OnInit {
       this.msg.add({ severity: 'error', summary: 'No se guardó', detail: e?.message || 'No se pudo guardar el acceso' });
     } finally {
       this.guardandoAcceso = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** Le llega a la persona un correo para elegir su contraseña: sirve al crearle la cuenta y si la olvidó. */
+  async enviarEnlaceContrasena() {
+    const usuario = this.usuarioSeleccionado;
+    if (!usuario?.email || this.correoPorCorregir(usuario) || this.correoCambiado) return;
+    this.enviandoEnlace = true;
+    this.cdr.markForCheck();
+    try {
+      await this.supabase.enviarEnlaceRecuperacion(usuario.email);
+      this.msg.add({ severity: 'success', summary: 'Enlace enviado', detail: `Le llegará a ${usuario.email} en unos minutos. Sirve una sola vez y por una hora.`, life: 8000 });
+    } catch (e: any) {
+      const muchos = e?.code === 'over_email_send_rate_limit' || e?.status === 429;
+      this.msg.add({
+        severity: 'error', summary: 'No se envió el enlace',
+        detail: muchos ? 'Se enviaron demasiados correos seguidos. Espera unos minutos.' : (e?.message || 'Inténtalo de nuevo.')
+      });
+    } finally {
+      this.enviandoEnlace = false;
       this.cdr.markForCheck();
     }
   }

@@ -758,3 +758,18 @@ p-toast .p-toast-message *,
     background: var(--slate-100) !important;
   }
 }
+
+// Enlaces de texto en las pantallas de acceso (login, recuperar contraseña).
+.enlace-login {
+  background: none;
+  border: none;
+  padding: 0.25rem;
+  color: #7dd3fc;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: center;
+  &:hover { color: #bae6fd; text-decoration: underline; }
+  &:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; border-radius: 4px; }
+}

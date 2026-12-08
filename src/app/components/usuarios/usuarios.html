@@ -66,6 +66,18 @@
       </div>
     </div>
 
+    <!-- Correos por corregir -->
+    <div *ngIf="cantidadCorreosPorCorregir > 0" role="status"
+         class="flex flex-column sm:flex-row align-items-start sm:align-items-center gap-3 p-3 mb-4 border-round-2xl border-1 border-amber-300 bg-amber-50">
+      <i class="pi pi-envelope text-amber-700 text-xl flex-shrink-0" aria-hidden="true"></i>
+      <p class="m-0 text-sm text-amber-900 flex-1 line-height-3">
+        <strong>{{ cantidadCorreosPorCorregir }} {{ cantidadCorreosPorCorregir === 1 ? 'cuenta tiene' : 'cuentas tienen' }} un correo inventado o mal escrito.</strong>
+        Sin un correo real no pueden recuperar su contraseña. Corrígelo en <i class="pi pi-key text-xs"></i> Nombre y acceso.
+      </p>
+      <p-button [label]="soloCorreosPorCorregir ? 'Ver todas' : 'Ver solo esas'" [outlined]="true" severity="warning" size="small"
+                class="flex-shrink-0" (onClick)="soloCorreosPorCorregir = !soloCorreosPorCorregir" />
+    </div>
+
     <!-- Buscador -->
     <div class="bg-white border-round-2xl shadow-1 p-3 md:p-4 mb-4 border-1 surface-border">
       <div class="flex flex-column sm:flex-row align-items-stretch sm:align-items-center justify-content-between gap-3">
@@ -109,6 +121,7 @@
                   </p>
                   <p *ngIf="u.nombre" class="text-xs text-600 m-0 text-overflow-ellipsis overflow-hidden white-space-nowrap">{{ u.email }}</p>
                   <p *ngIf="!u.nombre" class="text-xs text-amber-800 m-0">Sin nombre: el PDF no mostrará vendedor</p>
+                  <p *ngIf="correoPorCorregir(u)" class="text-xs text-amber-800 font-semibold m-0"><i class="pi pi-envelope text-xs mr-1"></i>Correo por corregir</p>
                 </div>
               </div>
             </td>
@@ -173,6 +186,7 @@
             </p>
             <p *ngIf="u.nombre" class="text-xs text-600 m-0 overflow-hidden text-overflow-ellipsis">{{ u.email }}</p>
             <p *ngIf="!u.nombre" class="text-xs text-amber-800 m-0">Sin nombre: el PDF no mostrará vendedor</p>
+            <p *ngIf="correoPorCorregir(u)" class="text-xs text-amber-800 font-semibold m-0"><i class="pi pi-envelope text-xs mr-1"></i>Correo por corregir</p>
             <p-tag [value]="u.activo ? 'Activo' : 'Inactivo'" [severity]="u.activo ? 'success' : 'warning'"
                    styleClass="font-bold border-round-md text-xs mt-1" />
           </div>
@@ -222,8 +236,11 @@
     </div>
 
     <div class="flex flex-column gap-2">
-      <label class="font-semibold text-900 text-sm">Correo electrónico <span class="text-red-500">*</span></label>
-      <input pInputText type="email" [(ngModel)]="nuevoEmail" placeholder="usuario@empresa.com" class="w-full border-round-xl" />
+      <label for="nuevoEmail" class="font-semibold text-900 text-sm">Correo electrónico <span class="text-red-500">*</span></label>
+      <input pInputText id="nuevoEmail" type="email" [(ngModel)]="nuevoEmail" placeholder="ana.quispe@gmail.com" autocomplete="off"
+             class="w-full border-round-xl" [class.ng-invalid]="problemaCorreoNuevo" [class.ng-dirty]="problemaCorreoNuevo" />
+      <small *ngIf="problemaCorreoNuevo as problema" class="text-red-600" role="alert">{{ problema }}</small>
+      <small *ngIf="!problemaCorreoNuevo" class="text-600">Tiene que ser uno que la persona revise: por ahí recupera su contraseña.</small>
     </div>
 
     <div class="flex flex-column gap-2">
@@ -266,6 +283,21 @@
   </ng-template>
 
   <div class="flex flex-column gap-3 py-2">
+
+    <div class="flex flex-column gap-2">
+      <label for="borradorCorreo" class="font-semibold text-900 text-sm">Correo</label>
+      <input pInputText id="borradorCorreo" type="email" [(ngModel)]="borradorCorreo" autocomplete="off" class="w-full"
+             [class.ng-invalid]="problemaBorradorCorreo" [class.ng-dirty]="problemaBorradorCorreo" />
+      <small *ngIf="problemaBorradorCorreo as problema" class="text-red-600 line-height-3" role="alert">{{ problema }}</small>
+      <small *ngIf="!problemaBorradorCorreo && correoCambiado" class="text-600 line-height-3">
+        Al guardar, entrará con este correo. Su contraseña no cambia.
+      </small>
+      <div *ngIf="!problemaBorradorCorreo && !correoCambiado" class="flex align-items-center justify-content-between gap-2 flex-wrap">
+        <small class="text-600">¿Olvidó su contraseña o es una cuenta nueva?</small>
+        <p-button label="Enviarle enlace para su contraseña" icon="pi pi-send" [text]="true" size="small"
+                  [loading]="enviandoEnlace" (onClick)="enviarEnlaceContrasena()" />
+      </div>
+    </div>
 
     <div class="flex flex-column gap-2">
       <label for="borradorNombre" class="font-semibold text-900 text-sm">Nombre</label>

@@ -13,6 +13,13 @@ export const routes: Routes = [
 
   // ── PÚBLICAS ──────────────────────────────────────
   { path: 'login', component: LoginComponent },
+  // A esta dirección lleva el enlace del correo para recuperar la contraseña.
+  {
+    path: 'restablecer',
+    loadComponent: () =>
+      import('./components/restablecer/restablecer')
+        .then(m => m.RestablecerComponent)
+  },
 
   // ── ELEGIR EMPRESA ────────────────────────────────
   {
