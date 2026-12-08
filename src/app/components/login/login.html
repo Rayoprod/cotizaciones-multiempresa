@@ -14,8 +14,10 @@
            style="width: 76px; height: 76px; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
         <i class="pi pi-building text-white text-4xl"></i>
       </div>
-      <h1 class="text-white text-3xl font-bold m-0 mb-1 tracking-tight">Bienvenido</h1>
-      <p class="font-medium m-0 text-sm" style="color: #94a3b8;">Sistema de Gestión de Cotizaciones</p>
+      <h1 class="text-white text-3xl font-bold m-0 mb-1 tracking-tight">{{ modo === 'entrar' ? 'Bienvenido' : 'Recuperar contraseña' }}</h1>
+      <p class="font-medium m-0 text-sm" style="color: #94a3b8;">
+        {{ modo === 'entrar' ? 'Sistema de Gestión de Cotizaciones' : 'Te enviamos un enlace a tu correo' }}
+      </p>
     </div>
 
     <!-- Mensaje de Error -->
@@ -26,7 +28,7 @@
       <span class="font-semibold">{{ mensajeError }}</span>
     </div>
 
-    <form (ngSubmit)="iniciarSesion()">
+    <form *ngIf="modo === 'entrar'" (ngSubmit)="iniciarSesion()">
       <div class="flex flex-column gap-4">
 
         <div class="flex flex-column gap-2 p-fluid">
@@ -35,7 +37,7 @@
             <i class="pi pi-envelope absolute pl-3 text-slate-400 z-2"></i>
             <input pInputText id="email" type="email" [(ngModel)]="correo" name="correo"
                    class="w-full p-inputtext-lg border-round-xl pl-6 bg-white-alpha-10 text-white border-white-alpha-20 focus:border-sky-400"
-                   placeholder="usuario@empresa.com" required autofocus autocomplete="email" />
+                   placeholder="tu@correo.com" required autofocus autocomplete="email" />
           </div>
         </div>
 
@@ -57,8 +59,41 @@
                 [loading]="cargando">
         </button>
 
+        <button type="button" class="enlace-login" (click)="cambiarModo('olvide')">¿Olvidaste tu contraseña?</button>
+
       </div>
     </form>
+
+    <!-- Pedir el enlace -->
+    <form *ngIf="modo === 'olvide'" (ngSubmit)="enviarEnlace()" class="flex flex-column gap-4">
+      <p class="m-0 text-sm line-height-3" style="color: #cbd5e1;">
+        Escribe el correo con el que entras. Te llegará un enlace para elegir una contraseña nueva.
+      </p>
+      <div class="flex flex-column gap-2 p-fluid">
+        <label for="correoRecuperar" class="font-semibold text-white text-xs uppercase tracking-wider pl-1">Correo electrónico</label>
+        <div class="relative flex align-items-center">
+          <i class="pi pi-envelope absolute pl-3 text-slate-400 z-2"></i>
+          <input pInputText id="correoRecuperar" type="email" [(ngModel)]="correo" name="correoRecuperar"
+                 class="w-full p-inputtext-lg border-round-xl pl-6 bg-white-alpha-10 text-white border-white-alpha-20 focus:border-sky-400"
+                 placeholder="tu@correo.com" required autofocus autocomplete="email" />
+        </div>
+      </div>
+      <button pButton pRipple type="submit" label="Enviarme el enlace" icon="pi pi-send"
+              class="p-button-primary w-full p-button-lg border-round-xl font-bold shadow-4"
+              style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: none;"
+              [loading]="enviandoEnlace"></button>
+      <button type="button" class="enlace-login" (click)="cambiarModo('entrar')">← Volver a entrar</button>
+    </form>
+
+    <!-- Enlace pedido -->
+    <div *ngIf="modo === 'enviado'" class="flex flex-column gap-4" role="status">
+      <div class="p-3 border-round-xl text-sm line-height-3" style="background-color: rgba(16, 185, 129, 0.15); color: #a7f3d0;">
+        <i class="pi pi-envelope mr-2"></i>
+        Si <strong>{{ correo }}</strong> tiene una cuenta, en unos minutos te llegará el enlace. Revisa también la carpeta de spam.
+        El enlace sirve una sola vez y por una hora.
+      </div>
+      <button type="button" class="enlace-login" (click)="cambiarModo('entrar')">← Volver a entrar</button>
+    </div>
 
   </div>
 </div>

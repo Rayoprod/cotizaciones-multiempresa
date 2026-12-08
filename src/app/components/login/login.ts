@@ -3,6 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { SupabaseService } from '../../services/supabase.service';
+import { esCorreoValido } from '../../models';
+import { mensajeDeErrorAuth } from '../restablecer/restablecer';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
@@ -26,8 +29,13 @@ export class LoginComponent implements OnInit {
   mensajeError: string = '';
   cargando: boolean = false;
 
+  /** entrar: correo y contraseña · olvide: pedir el enlace · enviado: ya se pidió. */
+  modo: 'entrar' | 'olvide' | 'enviado' = 'entrar';
+  enviandoEnlace = false;
+
   constructor(
     private authService: AuthService,
+    private supabase: SupabaseService,
     private router: Router,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
@@ -37,6 +45,34 @@ export class LoginComponent implements OnInit {
     const motivo = this.route.snapshot.queryParamMap.get('motivo');
     if (motivo && MENSAJES_CIERRE[motivo]) {
       this.mensajeError = MENSAJES_CIERRE[motivo];
+    }
+    if (this.route.snapshot.queryParamMap.has('olvide')) this.modo = 'olvide';
+  }
+
+  cambiarModo(modo: 'entrar' | 'olvide') {
+    this.modo = modo;
+    this.mensajeError = '';
+    this.cdr.markForCheck();
+  }
+
+  /** Pide el correo con el enlace para elegir una contraseña nueva. */
+  async enviarEnlace() {
+    this.mensajeError = '';
+    if (!esCorreoValido(this.correo)) {
+      this.mensajeError = 'Escribe el correo con el que entras a la app.';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.enviandoEnlace = true;
+    this.cdr.markForCheck();
+    try {
+      await this.supabase.enviarEnlaceRecuperacion(this.correo);
+      this.modo = 'enviado';
+    } catch (e: any) {
+      this.mensajeError = mensajeDeErrorAuth(e);
+    } finally {
+      this.enviandoEnlace = false;
+      this.cdr.markForCheck();
     }
   }
 

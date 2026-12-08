@@ -7,3 +7,4 @@ export * from './producto.model';
 export * from './cotizacion.model';
 export * from './venta.model';
 export * from './salida.model';
+export * from './correo.model';

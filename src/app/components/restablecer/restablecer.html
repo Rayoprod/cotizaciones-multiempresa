@@ -1,0 +1,67 @@
+<div class="flex align-items-center justify-content-center min-h-screen p-3 relative overflow-hidden"
+     style="background-image: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.92)),
+                              url('assets/fondo-login.webp');
+            background-size: cover; background-position: center; background-repeat: no-repeat;">
+
+  <div class="p-5 border-round-3xl w-full sm:w-26rem mx-3 relative fadein animation-duration-500 shadow-8"
+       style="background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12);">
+
+    <div class="text-center mb-4">
+      <div class="mb-3 inline-flex align-items-center justify-content-center border-circle shadow-4"
+           style="width: 64px; height: 64px; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);">
+        <i class="pi text-white text-3xl" [class.pi-key]="estado !== 'cambiada'" [class.pi-check]="estado === 'cambiada'"></i>
+      </div>
+      <h1 class="text-white text-2xl font-bold m-0 mb-1">
+        {{ estado === 'cambiada' ? 'Contraseña cambiada' : 'Nueva contraseña' }}
+      </h1>
+      <p *ngIf="correo && estado === 'listo'" class="font-medium m-0 text-sm" style="color: #94a3b8;">{{ correo }}</p>
+    </div>
+
+    <p *ngIf="estado === 'verificando'" class="text-center m-0" style="color: #cbd5e1;" aria-busy="true">
+      <i class="pi pi-spin pi-spinner mr-2"></i>Revisando el enlace…
+    </p>
+
+    <ng-container *ngIf="estado === 'sin_enlace'">
+      <p class="text-center m-0 mb-4 line-height-3" style="color: #cbd5e1;">
+        El enlace no es válido o ya venció. Cada enlace sirve una sola vez y por una hora.
+      </p>
+      <a pButton routerLink="/login" [queryParams]="{ olvide: 1 }" label="Pedir un enlace nuevo"
+         class="w-full p-button-lg border-round-xl font-bold no-underline justify-content-center"
+         style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: none;"></a>
+    </ng-container>
+
+    <form *ngIf="estado === 'listo'" (ngSubmit)="guardar()" class="flex flex-column gap-4">
+      <div *ngIf="mensajeError" role="alert"
+           class="p-3 border-left-3 text-sm border-round-xl flex align-items-center"
+           style="background-color: rgba(239, 68, 68, 0.15); border-color: #ef4444; color: #fca5a5;">
+        <i class="pi pi-exclamation-circle mr-2 text-lg flex-shrink-0"></i>
+        <span class="font-semibold">{{ mensajeError }}</span>
+      </div>
+
+      <div class="flex flex-column gap-2 p-fluid">
+        <label for="nueva" class="font-semibold text-white text-xs uppercase tracking-wider pl-1">Contraseña nueva</label>
+        <p-password inputId="nueva" [(ngModel)]="nueva" name="nueva" [toggleMask]="true" [feedback]="false"
+                    styleClass="w-full" inputStyleClass="w-full p-inputtext-lg border-round-xl bg-white-alpha-10 text-white border-white-alpha-20"
+                    autocomplete="new-password" [placeholder]="'Mínimo ' + largoMinimo + ' caracteres'"></p-password>
+      </div>
+
+      <div class="flex flex-column gap-2 p-fluid">
+        <label for="repetida" class="font-semibold text-white text-xs uppercase tracking-wider pl-1">Repítela</label>
+        <p-password inputId="repetida" [(ngModel)]="repetida" name="repetida" [toggleMask]="true" [feedback]="false"
+                    styleClass="w-full" inputStyleClass="w-full p-inputtext-lg border-round-xl bg-white-alpha-10 text-white border-white-alpha-20"
+                    autocomplete="new-password"></p-password>
+      </div>
+
+      <button pButton type="submit" label="Guardar contraseña" icon="pi pi-check" [loading]="guardando"
+              class="w-full p-button-lg mt-1 border-round-xl font-bold"
+              style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: none;"></button>
+    </form>
+
+    <ng-container *ngIf="estado === 'cambiada'">
+      <p class="text-center m-0 mb-4" style="color: #cbd5e1;">Desde ahora entras con tu contraseña nueva.</p>
+      <button pButton type="button" label="Entrar a la app" icon="pi pi-sign-in" (click)="entrar()"
+              class="w-full p-button-lg border-round-xl font-bold"
+              style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: none;"></button>
+    </ng-container>
+  </div>
+</div>

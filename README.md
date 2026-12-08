@@ -89,6 +89,14 @@ puede ser admin en VDC y vendedor en WM.
   abrir una pestaña nueva o al navegar, porque el perfil se vuelve a
   confirmar cada 5 minutos.
 - El usuario anónimo no tiene acceso a ninguna tabla.
+- **Correos reales**: crear una cuenta (`admin_crear_usuario`) o cambiarle el correo
+  (`admin_cambiar_correo`, solo superadmin) rechaza correos mal escritos o inventados
+  (`admin.com`, `user.com`, `example.com`…). La regla está en la BD y en
+  `models/correo.model.ts`; Usuarios marca las cuentas que hay que corregir.
+- **Recuperar la contraseña**: "¿Olvidaste tu contraseña?" en el login, o "Enviarle
+  enlace" en Usuarios, manda un correo de Supabase Auth con un enlace a `/restablecer`,
+  que sirve una vez y por una hora. Requiere en Supabase un SMTP propio, el *Site URL*
+  de producción y `/restablecer` en las *Redirect URLs*.
 
 Funciones auxiliares de las políticas: `es_superadmin()`,
 `tiene_acceso_empresa(empresa)` y `es_admin_de_empresa(empresa)`.
