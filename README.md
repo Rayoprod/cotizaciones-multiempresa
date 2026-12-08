@@ -67,6 +67,14 @@ Variables de entorno en Vercel (Production y Preview):
 
 Las variables solo se aplican en un despliegue nuevo.
 
+### Tarea diaria
+
+En el plan gratuito, Supabase pausa el proyecto tras unos 7 días sin actividad. Un cron
+de Vercel (`vercel.json`) llama todos los días a `api/latido.ts` (13:17 UTC, 8:17 en
+Lima), que ejecuta `latido()`: anota el día en la tabla `latidos`. Para revisar que corre:
+`select * from latidos order by dia desc;`. Opcional: definir `CRON_SECRET` en Vercel
+para que solo el cron pueda llamarla.
+
 ## Modelo de acceso
 
 Las reglas viven en Postgres (RLS); el frontend solo esconde lo que el usuario
