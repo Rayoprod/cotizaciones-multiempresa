@@ -79,7 +79,10 @@ para que solo el cron pueda llamarla.
 
 Solo el superadmin, desde Empresas. La ventana muestra cuánto se pierde (cotizaciones,
 ventas, pagos, salidas, clientes, productos, accesos), ofrece **desactivarla** en su lugar
-(no borra nada) y pide escribir el código de la empresa. Lo hace
+(no borra nada), pide **descargar una copia** antes y luego escribir el código de la
+empresa. La copia sale de `admin_exportar_empresa()`: un Excel con una hoja por tabla
+(`src/app/services/excel.ts`, sin librerías) o el JSON completo. Los archivos de Storage
+(logo, firma, comprobantes) no se borran; la copia guarda sus rutas. Lo hace
 `admin_eliminar_empresa()` en una sola transacción; la tabla `empresas` ya no acepta un
 `delete` directo. Pruebas: `supabase/pruebas_empresas.sql` (usa la empresa PRUEBAS).
 

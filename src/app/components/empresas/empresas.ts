@@ -7,6 +7,8 @@ import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
 import {
   IEmpresa, ICuentaBancaria, IResumenEmpresa, queSeBorra, confirmaBorrado, direccionEnUnaLinea
 } from '../../models/empresa.model';
+import { ICopiaEmpresa, hojasDeCopia, nombreDeCopia } from '../../models/copia-empresa';
+import { crearXlsx, descargarArchivo } from '../../services/excel';
 import { MODOS_IGV } from '../../models/cotizacion.model';
 import { MODULO_SALIDAS } from '../../models/salida.model';
 import { SupabaseService } from '../../services/supabase.service';
@@ -589,6 +591,10 @@ export class EmpresasComponent implements OnInit {
   codigoEscrito = '';
   borrando = false;
   desactivando = false;
+  /** La copia se pide una vez y sirve para el Excel y el JSON. */
+  private copia: ICopiaEmpresa | null = null;
+  descargandoCopia = false;
+  copiaDescargada = false;
 
   get queSeBorra(): string[] {
     return queSeBorra(this.resumenBorrado);
@@ -596,6 +602,7 @@ export class EmpresasComponent implements OnInit {
 
   get puedeBorrar(): boolean {
     return !!this.porBorrar && !!this.resumenBorrado && !this.borrando
+      && (this.copiaDescargada || !this.queSeBorra.length)
       && confirmaBorrado(this.porBorrar.id, this.codigoEscrito);
   }
 
@@ -603,6 +610,8 @@ export class EmpresasComponent implements OnInit {
     this.porBorrar = empresa;
     this.resumenBorrado = null;
     this.codigoEscrito = '';
+    this.copia = null;
+    this.copiaDescargada = false;
     this.cargandoResumen = true;
     this.cdr.markForCheck();
     try {
@@ -622,7 +631,31 @@ export class EmpresasComponent implements OnInit {
     this.porBorrar = null;
     this.resumenBorrado = null;
     this.codigoEscrito = '';
+    this.copia = null;
+    this.copiaDescargada = false;
     this.cdr.markForCheck();
+  }
+
+  /** Descarga la copia de la empresa: Excel para leerla, JSON completo para restaurarla. */
+  async descargarCopia(formato: 'xlsx' | 'json') {
+    const empresa = this.porBorrar;
+    if (!empresa || this.descargandoCopia) return;
+    this.descargandoCopia = true;
+    this.cdr.markForCheck();
+    try {
+      this.copia ??= await this.supabase.exportarEmpresa(empresa.id);
+      const archivo = formato === 'xlsx'
+        ? crearXlsx(hojasDeCopia(this.copia))
+        : new Blob([JSON.stringify(this.copia, null, 2)], { type: 'application/json' });
+      descargarArchivo(nombreDeCopia(empresa.id, formato), archivo);
+      this.copiaDescargada = true;
+    } catch (error: any) {
+      console.error('Error exportando empresa:', error);
+      this.msg.add({ severity: 'error', summary: 'No se pudo preparar la copia', detail: error?.message });
+    } finally {
+      this.descargandoCopia = false;
+      this.cdr.markForCheck();
+    }
   }
 
   async confirmarBorrado() {

@@ -1,10 +1,11 @@
--- Pruebas de admin_resumen_empresa() y admin_eliminar_empresa(): solo el
+-- Pruebas de admin_resumen_empresa(), admin_exportar_empresa() y
+-- admin_eliminar_empresa(): solo el
 -- administrador general borra empresas, confirmando con el código, y se borra
 -- todo lo de esa empresa y nada de las demás.
 -- Usa la empresa PRUEBAS, que tiene cotización, venta y salida.
 -- Todo corre en una transacción que se deshace al final: no borra nada.
 --
--- Requiere aplicada 20261209000000.
+-- Requiere aplicadas 20261209000000 y 20261209010000.
 -- Uso: supabase db query --linked -f supabase/pruebas_empresas.sql
 
 begin;
@@ -19,6 +20,7 @@ declare
   v_otras   bigint;
   v_n       bigint;
   v_err     text;
+  v_copia   jsonb;
 begin
   select id into v_super from public.profiles where rol = 'admin' and activo limit 1;
   select id into v_normal from public.profiles where rol = 'usuario' and activo limit 1;
@@ -85,6 +87,37 @@ begin
   end;
   reset role;
   r := r || jsonb_build_object('prueba', 'avisa si la empresa no existe', 'ok', v_err = 'P0002', 'detalle', v_err);
+
+  -- ── Copia antes de borrar ────────────────────────────────────────────────
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', v_normal, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    perform public.admin_exportar_empresa(v_emp);
+    v_err := 'ok';
+  exception when others then v_err := sqlstate;
+  end;
+  reset role;
+  r := r || jsonb_build_object('prueba', 'un usuario normal no exporta empresas', 'ok', v_err = '42501', 'detalle', v_err);
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_super, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_copia := public.admin_exportar_empresa(v_emp);
+  reset role;
+  r := r || jsonb_build_object('prueba', 'la copia trae la ficha y todas las filas de la empresa',
+         'ok', v_copia->'empresa'->>'id' = v_emp
+           and jsonb_array_length(v_copia->'cotizaciones') = (select count(*) from public.cotizaciones where empresa_id = v_emp)
+           and jsonb_array_length(v_copia->'ventas') = (select count(*) from public.ventas where empresa_id = v_emp)
+           and jsonb_array_length(v_copia->'venta_items') = (select count(*) from public.venta_items where empresa_id = v_emp)
+           and jsonb_array_length(v_copia->'pagos') = (select count(*) from public.pagos where empresa_id = v_emp)
+           and jsonb_array_length(v_copia->'salidas') = (select count(*) from public.salidas where empresa_id = v_emp)
+           and jsonb_array_length(v_copia->'clientes') = (select count(*) from public.clientes where empresa_id = v_emp)
+           and jsonb_array_length(v_copia->'usuarios') = (select count(*) from public.usuario_empresa where empresa_id = v_emp),
+         'detalle', jsonb_build_object('cotizaciones', jsonb_array_length(v_copia->'cotizaciones'),
+                                       'ventas', jsonb_array_length(v_copia->'ventas'),
+                                       'salidas', jsonb_array_length(v_copia->'salidas')));
+
+  select count(*) into v_n from jsonb_array_elements(v_copia->'cotizaciones') c where c->>'empresa_id' <> v_emp;
+  r := r || jsonb_build_object('prueba', 'la copia no trae nada de otras empresas', 'ok', v_n = 0, 'detalle', v_n || ' ajenas');
 
   perform set_config('request.jwt.claims', json_build_object('sub', v_super, 'role', 'authenticated')::text, true);
   set local role authenticated;

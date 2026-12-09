@@ -436,12 +436,31 @@
                 [loading]="desactivando" [disabled]="borrando" (click)="desactivarEnVezDeBorrar()" />
     </div>
 
-    <div class="flex flex-column gap-2">
+    <div *ngIf="queSeBorra.length" class="paso-copia" [class.lista]="copiaDescargada">
+      <div class="flex align-items-start gap-2">
+        <i class="pi mt-1" [ngClass]="copiaDescargada ? 'pi-check-circle text-green-600' : 'pi-download text-acento'"></i>
+        <div class="min-w-0">
+          <p class="m-0 font-semibold text-900">{{ copiaDescargada ? 'Copia descargada' : 'Primero, descarga una copia' }}</p>
+          <p class="m-0 mt-1 text-sm text-600">Un Excel con una hoja por cada cosa: cotizaciones con sus ítems, ventas, pagos, clientes, productos…</p>
+        </div>
+      </div>
+      <div class="flex align-items-center gap-3 flex-wrap mt-2">
+        <p-button [label]="copiaDescargada ? 'Descargar de nuevo' : 'Descargar copia (Excel)'" icon="pi pi-file-excel" size="small"
+                  [outlined]="copiaDescargada" [loading]="descargandoCopia" [disabled]="borrando || desactivando"
+                  (click)="descargarCopia('xlsx')" />
+        <button type="button" class="enlace-copia" [disabled]="descargandoCopia || borrando || desactivando" (click)="descargarCopia('json')">
+          Copia completa (JSON)
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-column gap-2" [class.opacity-50]="queSeBorra.length && !copiaDescargada">
       <label for="codigoBorrar" class="text-sm text-700">
         Para confirmar, escribe <strong class="font-mono text-900">{{ porBorrar.id }}</strong>
       </label>
       <input pInputText id="codigoBorrar" [(ngModel)]="codigoEscrito" class="w-full font-mono" autocomplete="off"
-             autocapitalize="characters" spellcheck="false" [disabled]="borrando" (keydown.enter)="confirmarBorrado()" />
+             autocapitalize="characters" spellcheck="false" [disabled]="borrando || (queSeBorra.length > 0 && !copiaDescargada)"
+             (keydown.enter)="confirmarBorrado()" />
     </div>
   </div>
 

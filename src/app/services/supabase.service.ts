@@ -7,6 +7,7 @@ import {
   EstadoEntrega, MetodoPago, ModoIgv, TipoComprobante, adelantoDe,
   IDatosCantera, ISalida, ISalidaLocal, IVehiculo, PropietarioVehiculo, IResumenEmpresa
 } from '../models';
+import type { ICopiaEmpresa } from '../models/copia-empresa';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
@@ -161,6 +162,13 @@ export class SupabaseService {
     const { data, error } = await this.client.rpc('admin_resumen_empresa', { p_empresa_id: id });
     if (error) throw error;
     return data as IResumenEmpresa;
+  }
+
+  /** Copia de todo lo de la empresa, para guardarla antes de borrarla. */
+  async exportarEmpresa(id: string): Promise<ICopiaEmpresa> {
+    const { data, error } = await this.client.rpc('admin_exportar_empresa', { p_empresa_id: id });
+    if (error) throw error;
+    return data as ICopiaEmpresa;
   }
 
   /** Borra la empresa y todo lo suyo; `confirmacion` es su código escrito a mano. */

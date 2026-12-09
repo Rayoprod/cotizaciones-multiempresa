@@ -213,3 +213,28 @@
   border: 1px solid var(--surface-border);
   border-radius: 0.75rem;
 }
+
+.paso-copia {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--acento-borde);
+  border-radius: 0.75rem;
+  background: var(--acento-suave);
+
+  &.lista {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+  }
+}
+
+.enlace-copia {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--acento);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.5; cursor: default; }
+}
