@@ -36,7 +36,12 @@ begin
      and (select count(*) from public.usuario_empresa u where u.usuario_id = p.id and u.activo) = 1
    limit 1;
   if v_vend is null then
-    raise exception 'No hay un vendedor activo con exactamente una empresa para probar.';
+    -- No hay una cuenta así en la BD: se crea una solo para la prueba (se deshace al final).
+    perform set_config('request.jwt.claims', json_build_object('sub',
+      (select id from public.profiles where rol = 'admin' and activo limit 1), 'role', 'authenticated')::text, true);
+    v_vend := (public.admin_crear_usuario('vendedora.prueba.claude@gmail.com', 'clave-de-prueba-123', 'usuario')->>'id')::uuid;
+    select id into v_emp from public.empresas where activa order by (id = 'PRUEBAS') desc, id limit 1;
+    insert into public.usuario_empresa (usuario_id, empresa_id, rol, activo) values (v_vend, v_emp, 'vendedor', true);
   end if;
   select id into v_ajena from public.empresas where id <> v_emp order by id limit 1;
   update public.empresas

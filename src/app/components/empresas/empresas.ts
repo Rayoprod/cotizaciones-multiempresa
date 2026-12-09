@@ -4,7 +4,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
 
-import { IEmpresa, ICuentaBancaria } from '../../models/empresa.model';
+import {
+  IEmpresa, ICuentaBancaria, IResumenEmpresa, queSeBorra, confirmaBorrado, direccionEnUnaLinea
+} from '../../models/empresa.model';
 import { MODOS_IGV } from '../../models/cotizacion.model';
 import { MODULO_SALIDAS } from '../../models/salida.model';
 import { SupabaseService } from '../../services/supabase.service';
@@ -25,8 +27,7 @@ import { ColorPickerModule } from 'primeng/colorpicker';
 import { ToastModule } from 'primeng/toast';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { MessageService, ConfirmationService } from 'primeng/api';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { MessageService } from 'primeng/api';
 import { InputTextareaModule } from 'primeng/inputtextarea';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -42,7 +43,7 @@ import { EmpresasUsuarioService } from '../../services/empresas-usuario.service'
     CommonModule, FormsModule, ReactiveFormsModule,
     TableModule, ButtonModule, InputTextModule, InputNumberModule,
     DialogModule, InputSwitchModule, SelectButtonModule, TabViewModule, ColorPickerModule,
-    ToastModule, TagModule, TooltipModule, ConfirmDialogModule,
+    ToastModule, TagModule, TooltipModule,
     ProgressSpinnerModule, InputTextareaModule, ChipsModule
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,7 +89,6 @@ export class EmpresasComponent implements OnInit {
     private apiPeru: ApiPeruService,
     private fb: FormBuilder,
     private msg: MessageService,
-    private confirm: ConfirmationService,
     private cdr: ChangeDetectorRef,
     private session: SessionContextService,
     private empresasUsuario: EmpresasUsuarioService,
@@ -582,28 +582,104 @@ export class EmpresasComponent implements OnInit {
 
   // ── ELIMINACIÓN ───────────────────────────────────────────────────────
   
-  async eliminarEmpresa(id: string) {
-    this.confirm.confirm({
-      message: '¿Estás seguro de eliminar esta empresa? Esta acción no se puede deshacer.',
-      header: 'Confirmar eliminación',
-      icon: 'pi pi-exclamation-triangle',
-      accept: async () => {
-        try {
-          await this.supabase.eliminarEmpresa(id);
-          this.empresas = this.empresas.filter(e => e.id !== id);
-          this.cdr.markForCheck();
-        } catch (error: any) {
-          console.error('Error eliminando empresa:', error);
-          this.msg.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'No se pudo eliminar la empresa'
-          });
-        }
-      }
-    });
+  /** Empresa que se está por borrar: abre la ventana de confirmación. */
+  porBorrar: IEmpresa | null = null;
+  resumenBorrado: IResumenEmpresa | null = null;
+  cargandoResumen = false;
+  codigoEscrito = '';
+  borrando = false;
+  desactivando = false;
+
+  get queSeBorra(): string[] {
+    return queSeBorra(this.resumenBorrado);
   }
-  
+
+  get puedeBorrar(): boolean {
+    return !!this.porBorrar && !!this.resumenBorrado && !this.borrando
+      && confirmaBorrado(this.porBorrar.id, this.codigoEscrito);
+  }
+
+  async eliminarEmpresa(empresa: IEmpresa) {
+    this.porBorrar = empresa;
+    this.resumenBorrado = null;
+    this.codigoEscrito = '';
+    this.cargandoResumen = true;
+    this.cdr.markForCheck();
+    try {
+      this.resumenBorrado = await this.supabase.resumenEmpresa(empresa.id);
+    } catch (error: any) {
+      console.error('Error leyendo lo que tiene la empresa:', error);
+      this.porBorrar = null;
+      this.msg.add({ severity: 'error', summary: 'No se pudo revisar la empresa', detail: error?.message });
+    } finally {
+      this.cargandoResumen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  cerrarBorrado() {
+    if (this.borrando || this.desactivando) return;
+    this.porBorrar = null;
+    this.resumenBorrado = null;
+    this.codigoEscrito = '';
+    this.cdr.markForCheck();
+  }
+
+  async confirmarBorrado() {
+    const empresa = this.porBorrar;
+    if (!empresa || !this.puedeBorrar) return;
+    this.borrando = true;
+    this.cdr.markForCheck();
+    try {
+      await this.supabase.eliminarEmpresa(empresa.id, this.codigoEscrito);
+      this.empresas = this.empresas.filter(e => e.id !== empresa.id);
+      if (this.session.empresaId() === empresa.id) this.session.clearEmpresaActiva();
+      this.empresasUsuario.invalidar();
+      void this.empresasUsuario.obtener(true);
+      this.msg.add({ severity: 'success', summary: 'Empresa borrada', detail: empresa.nombre_comercial });
+      this.borrando = false;
+      this.cerrarBorrado();
+    } catch (error: any) {
+      console.error('Error eliminando empresa:', error);
+      this.msg.add({ severity: 'error', summary: 'No se pudo borrar la empresa', detail: error?.message });
+    } finally {
+      this.borrando = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** La alternativa sin pérdida: deja de aparecer para trabajar, pero no se borra nada. */
+  async desactivarEnVezDeBorrar() {
+    const empresa = this.porBorrar;
+    if (!empresa) return;
+    this.desactivando = true;
+    this.cdr.markForCheck();
+    try {
+      await this.supabase.actualizarEmpresa(empresa.id, { activa: false });
+      this.empresas = this.empresas.map(e => e.id === empresa.id ? { ...e, activa: false } : e);
+      this.empresasUsuario.invalidar();
+      this.msg.add({ severity: 'success', summary: 'Empresa desactivada', detail: 'No se borró nada. Puedes reactivarla al editarla.' });
+      this.desactivando = false;
+      this.cerrarBorrado();
+    } catch (error: any) {
+      console.error('Error desactivando empresa:', error);
+      this.msg.add({ severity: 'error', summary: 'No se pudo desactivar', detail: error?.message });
+    } finally {
+      this.desactivando = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  direccionCorta(direccion: string | null | undefined): string {
+    return direccionEnUnaLinea(direccion);
+  }
+
+  /** La razón social solo si dice algo distinto del nombre comercial. */
+  razonDistinta(emp: IEmpresa): string {
+    const razon = (emp.razon_social || '').trim();
+    return razon && razon.toUpperCase() !== (emp.nombre_comercial || '').trim().toUpperCase() ? razon : '';
+  }
+
   // ── UTILIDADES ───────────────────────────────────────────────────────
 
   get colorEmpresa(): string {

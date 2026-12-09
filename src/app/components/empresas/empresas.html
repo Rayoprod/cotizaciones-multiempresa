@@ -1,5 +1,3 @@
-<p-confirmDialog />
-
 <div class="p-3 md:p-5">
 
   <!-- Header Superior -->
@@ -21,104 +19,62 @@
 
   <div *ngIf="!cargando">
 
-    <!-- KPI Cards: solo tienen sentido con varias empresas -->
-    <div class="grid mb-4" *ngIf="esAdminGeneral">
-      <div class="col-12 md:col-4">
-        <div class="bg-white border-round-2xl p-4 shadow-1 border-1 surface-border border-left-4 border-acento h-full card-hover-effect">
-          <div class="flex align-items-center justify-content-between mb-2">
-            <span class="text-500 text-xs font-bold uppercase tracking-wider">Empresas Totales</span>
-            <div class="w-2rem h-2rem border-circle bg-acento-suave text-acento flex align-items-center justify-content-center">
-              <i class="pi pi-building text-sm"></i>
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-acento m-0">{{ empresas.length }}</p>
-          <p class="text-xs text-500 font-medium m-0 mt-1">registradas en la plataforma</p>
-        </div>
+    <!-- Resumen: solo tiene sentido con varias empresas. En el celular, una fila compacta. -->
+    <div class="resumen-empresas mb-3 md:mb-4" *ngIf="esAdminGeneral">
+      <div class="resumen-dato border-left-3 border-acento">
+        <span class="resumen-numero text-acento">{{ empresas.length }}</span>
+        <span class="resumen-texto">Registradas</span>
       </div>
-
-      <div class="col-6 md:col-4">
-        <div class="bg-white border-round-2xl p-4 shadow-1 border-1 surface-border border-left-4 border-emerald-500 h-full card-hover-effect">
-          <div class="flex align-items-center justify-content-between mb-2">
-            <span class="text-500 text-xs font-bold uppercase tracking-wider">Empresas Activas</span>
-            <div class="w-2rem h-2rem border-circle bg-emerald-100 text-emerald-600 flex align-items-center justify-content-center">
-              <i class="pi pi-check-circle text-sm"></i>
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-emerald-600 m-0">{{ empresasActivasCount }}</p>
-          <p class="text-xs text-500 font-medium m-0 mt-1">habilitadas para operar</p>
-        </div>
+      <div class="resumen-dato border-left-3 border-emerald-500">
+        <span class="resumen-numero text-emerald-600">{{ empresasActivasCount }}</span>
+        <span class="resumen-texto">Activas</span>
       </div>
-
-      <div class="col-6 md:col-4">
-        <div class="bg-white border-round-2xl p-4 shadow-1 border-1 surface-border border-left-4 border-rose-500 h-full card-hover-effect">
-          <div class="flex align-items-center justify-content-between mb-2">
-            <span class="text-500 text-xs font-bold uppercase tracking-wider">Inactivas</span>
-            <div class="w-2rem h-2rem border-circle bg-rose-100 text-rose-600 flex align-items-center justify-content-center">
-              <i class="pi pi-ban text-sm"></i>
-            </div>
-          </div>
-          <p class="text-3xl font-bold text-rose-600 m-0">{{ empresasInactivasCount }}</p>
-          <p class="text-xs text-500 font-medium m-0 mt-1">deshabilitadas temporalmente</p>
-        </div>
+      <div class="resumen-dato border-left-3 border-300">
+        <span class="resumen-numero text-600">{{ empresasInactivasCount }}</span>
+        <span class="resumen-texto">Inactivas</span>
       </div>
     </div>
 
-    <!-- Buscador Global y Contador -->
-    <div *ngIf="empresas.length > 3" class="bg-white border-round-2xl shadow-1 p-3 md:p-4 mb-4 border-1 surface-border">
-      <div class="flex flex-column sm:flex-row align-items-stretch sm:align-items-center justify-content-between gap-3">
-        <span class="font-bold text-900 text-base">
-          Empresas Registradas (<span class="text-acento font-extrabold">{{ empresasFiltradas.length }}</span>)
-        </span>
-        <div class="relative flex align-items-center w-full sm:w-20rem">
-          <i class="pi pi-search absolute pl-3 text-400"></i>
-          <input pInputText type="text" [(ngModel)]="terminoBusqueda" class="w-full border-round-xl pl-6 text-sm"
-                 placeholder="Buscar por nombre, RUC o código..." />
-        </div>
-      </div>
+    <!-- Buscador -->
+    <div *ngIf="empresas.length > 3" class="relative flex align-items-center mb-3 md:mb-4 md:w-20rem">
+      <i class="pi pi-search absolute pl-3 text-400"></i>
+      <input pInputText type="search" [(ngModel)]="terminoBusqueda" class="w-full border-round-xl pl-6 text-sm"
+             placeholder="Buscar por nombre, RUC o código" aria-label="Buscar empresa" />
     </div>
 
-    <!-- Vista Mobile Cards (< 768px) -->
-    <div class="flex md:hidden flex-column gap-3 mb-4">
-      <div *ngFor="let emp of empresasFiltradas" class="bg-white border-round-2xl p-3 shadow-1 border-1 surface-border flex flex-column gap-3">
-        <div class="flex align-items-center justify-content-between gap-2 min-w-0">
-          <div class="flex align-items-center gap-2 min-w-0">
-            <div class="flex align-items-center justify-content-center border-round-lg overflow-hidden flex-shrink-0 surface-100 border-1 surface-border" style="width: 40px; height: 40px;">
-              <img *ngIf="emp.ruta_logo" [src]="emp.ruta_logo" [alt]="emp.nombre_comercial" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-              <i *ngIf="!emp.ruta_logo" class="pi pi-building text-500 text-lg"></i>
-            </div>
-            <span class="font-mono text-xs font-bold bg-acento-suave text-acento px-2 py-1 border-round-md flex-shrink-0">
-              {{ emp.id }}
-            </span>
+    <!-- Celular: una tarjeta por empresa -->
+    <div class="flex md:hidden flex-column gap-2 mb-4">
+      <article *ngFor="let emp of empresasFiltradas" class="tarjeta-empresa" [class.inactiva]="!emp.activa">
+        <div class="flex gap-3 min-w-0">
+          <div class="logo-empresa">
+            <img *ngIf="emp.ruta_logo" [src]="emp.ruta_logo" [alt]="emp.nombre_comercial">
+            <i *ngIf="!emp.ruta_logo" class="pi pi-building text-500 text-lg"></i>
           </div>
-          <div class="flex align-items-center gap-1 flex-shrink-0">
-            <p-tag [value]="emp.activa ? 'Activa' : 'Inactiva'"
-                   [severity]="emp.activa ? 'success' : 'danger'"
-                   styleClass="font-bold border-round-md text-xs" />
-            <p-button *ngIf="esAdminGeneral || esAdminEmpresa" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="info" size="small"
-                      styleClass="w-2.5rem h-2.5rem" pTooltip="Editar" (click)="editarEmpresa(emp)" />
+
+          <div class="flex-1 min-w-0">
+            <p class="nombre-empresa">{{ emp.nombre_comercial }}</p>
+            <p class="razon-empresa" *ngIf="razonDistinta(emp) as razon">{{ razon }}</p>
+            <div class="datos-empresa">
+              <span class="codigo-empresa">{{ emp.id }}</span>
+              <span class="font-mono">RUC {{ emp.ruc }}</span>
+              <span class="estado-empresa" [class.activa]="emp.activa">{{ emp.activa ? 'Activa' : 'Inactiva' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pie-empresa">
+          <span class="direccion-empresa" *ngIf="emp.direccion">
+            <i class="pi pi-map-marker"></i>{{ direccionCorta(emp.direccion) }}
+          </span>
+          <span class="flex-1" *ngIf="!emp.direccion"></span>
+          <div class="flex gap-1 flex-shrink-0">
+            <p-button *ngIf="esAdminGeneral || esAdminEmpresa" icon="pi pi-pencil" label="Editar" [text]="true" size="small"
+                      styleClass="py-1 px-2" (click)="editarEmpresa(emp)" />
             <p-button *ngIf="esAdminGeneral" icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small"
-                      styleClass="w-2.5rem h-2.5rem" pTooltip="Eliminar" (click)="eliminarEmpresa(emp.id)" />
+                      styleClass="w-2rem h-2rem" [ariaLabel]="'Borrar ' + emp.nombre_comercial" (click)="eliminarEmpresa(emp)" />
           </div>
         </div>
-
-        <div class="min-w-0">
-          <p class="font-bold text-900 text-base m-0 line-height-2 overflow-hidden text-overflow-ellipsis word-break-break-word">
-            {{ emp.nombre_comercial }}
-          </p>
-          <p class="text-xs text-500 m-0 mt-1 overflow-hidden text-overflow-ellipsis white-space-nowrap" *ngIf="emp.razon_social">
-            <i class="pi pi-briefcase text-xs"></i> {{ emp.razon_social }}
-          </p>
-        </div>
-
-        <div class="flex align-items-center justify-content-between pt-2 border-top-1 surface-border text-xs text-700">
-          <span class="font-mono font-semibold text-700 surface-100 px-2 py-1 border-round-md">
-            RUC: {{ emp.ruc }}
-          </span>
-          <span class="text-500 text-xs" *ngIf="emp.direccion">
-            <i class="pi pi-map-marker text-xs"></i> {{ emp.direccion }}
-          </span>
-        </div>
-      </div>
+      </article>
 
       <div *ngIf="empresasFiltradas.length === 0" class="bg-white border-round-2xl p-5 text-center text-500 shadow-1 surface-border border-1">
         <i class="pi pi-building text-5xl mb-3 opacity-30"></i>
@@ -162,11 +118,11 @@
             <td>
               <div class="flex flex-column max-w-22rem overflow-hidden">
                 <p class="font-bold text-900 m-0 text-base text-overflow-ellipsis overflow-hidden white-space-nowrap" [pTooltip]="emp.nombre_comercial">{{ emp.nombre_comercial }}</p>
-                <p class="text-xs text-500 m-0 mt-1 text-overflow-ellipsis overflow-hidden white-space-nowrap" *ngIf="emp.razon_social">
-                  <i class="pi pi-briefcase text-xs"></i> {{ emp.razon_social }}
+                <p class="text-xs text-500 m-0 mt-1 text-overflow-ellipsis overflow-hidden white-space-nowrap" *ngIf="razonDistinta(emp) as razon">
+                  <i class="pi pi-briefcase text-xs"></i> {{ razon }}
                 </p>
-                <p class="text-xs text-400 m-0 mt-1 text-overflow-ellipsis overflow-hidden white-space-nowrap" *ngIf="emp.direccion">
-                  <i class="pi pi-map-marker text-xs"></i> {{ emp.direccion }}
+                <p class="text-xs text-400 m-0 mt-1 text-overflow-ellipsis overflow-hidden white-space-nowrap" *ngIf="emp.direccion" [title]="direccionCorta(emp.direccion)">
+                  <i class="pi pi-map-marker text-xs"></i> {{ direccionCorta(emp.direccion) }}
                 </p>
               </div>
             </td>
@@ -188,7 +144,7 @@
                 <p-button *ngIf="esAdminGeneral || esAdminEmpresa" icon="pi pi-pencil" [text]="true" [rounded]="true" severity="info" size="small" pTooltip="Editar empresa"
                   (click)="editarEmpresa(emp)" />
                 <p-button *ngIf="esAdminGeneral" icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" size="small"
-                  pTooltip="Eliminar empresa" (click)="eliminarEmpresa(emp.id)" />
+                  pTooltip="Borrar empresa" [ariaLabel]="'Borrar ' + emp.nombre_comercial" (click)="eliminarEmpresa(emp)" />
               </div>
             </td>
           </tr>
@@ -446,4 +402,54 @@
     </div>
   </ng-template>
 
+</p-dialog>
+
+<!-- Borrar empresa: muestra qué se pierde y pide escribir el código -->
+<p-dialog [visible]="!!porBorrar" (visibleChange)="!$event && cerrarBorrado()" [modal]="true"
+  [header]="'Borrar ' + (porBorrar?.nombre_comercial || 'empresa')"
+  [breakpoints]="{ '640px': '96vw' }" [style]="{ width: '30rem' }"
+  [resizable]="false" [draggable]="false" [dismissableMask]="!borrando && !desactivando"
+  [closable]="!borrando && !desactivando" appendTo="body">
+
+  <div *ngIf="cargandoResumen" class="flex align-items-center gap-2 text-600 py-3">
+    <i class="pi pi-spin pi-spinner"></i> Revisando lo que tiene la empresa…
+  </div>
+
+  <div *ngIf="!cargandoResumen && porBorrar && resumenBorrado" class="flex flex-column gap-3">
+    <div *ngIf="queSeBorra.length; else vacia" class="aviso-borrado">
+      <p class="m-0 font-semibold">Se borra para siempre, junto con la empresa:</p>
+      <ul class="m-0 mt-2 pl-4">
+        <li *ngFor="let cosa of queSeBorra">{{ cosa }}</li>
+      </ul>
+      <p class="m-0 mt-2 text-sm">No se puede deshacer.</p>
+    </div>
+    <ng-template #vacia>
+      <p class="m-0 text-700">La empresa no tiene cotizaciones, ventas, clientes ni productos. Se borra con sus datos y cuentas bancarias.</p>
+    </ng-template>
+
+    <div *ngIf="porBorrar.activa && queSeBorra.length" class="alternativa-borrado">
+      <div class="min-w-0">
+        <p class="m-0 font-semibold text-900">¿Solo quieres dejar de usarla?</p>
+        <p class="m-0 mt-1 text-sm text-600">Desactívala: no se borra nada y la puedes reactivar cuando quieras.</p>
+      </div>
+      <p-button label="Desactivar" [outlined]="true" size="small" styleClass="flex-shrink-0"
+                [loading]="desactivando" [disabled]="borrando" (click)="desactivarEnVezDeBorrar()" />
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <label for="codigoBorrar" class="text-sm text-700">
+        Para confirmar, escribe <strong class="font-mono text-900">{{ porBorrar.id }}</strong>
+      </label>
+      <input pInputText id="codigoBorrar" [(ngModel)]="codigoEscrito" class="w-full font-mono" autocomplete="off"
+             autocapitalize="characters" spellcheck="false" [disabled]="borrando" (keydown.enter)="confirmarBorrado()" />
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="flex justify-content-end gap-2">
+      <p-button label="Cancelar" [text]="true" severity="secondary" [disabled]="borrando || desactivando" (click)="cerrarBorrado()" />
+      <p-button label="Borrar para siempre" icon="pi pi-trash" severity="danger"
+                [loading]="borrando" [disabled]="!puedeBorrar || desactivando" (click)="confirmarBorrado()" />
+    </div>
+  </ng-template>
 </p-dialog>
