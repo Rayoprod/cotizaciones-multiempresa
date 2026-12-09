@@ -5,8 +5,9 @@ import {
   IEmpresa, ICotizacion, ICuentaBancaria, INuevaCotizacion, IProfile,
   IAsignacionEmpresa, RolGlobal, ICondicionesPdf, IDatosVenta, IVenta, IVentaCambio, IVentaComprobante,
   EstadoEntrega, MetodoPago, ModoIgv, TipoComprobante, adelantoDe,
-  IDatosCantera, ISalida, ISalidaLocal, IVehiculo, PropietarioVehiculo
+  IDatosCantera, ISalida, ISalidaLocal, IVehiculo, PropietarioVehiculo, IResumenEmpresa
 } from '../models';
+import type { ICopiaEmpresa } from '../models/copia-empresa';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
@@ -156,8 +157,23 @@ export class SupabaseService {
     return data;
   }
 
-  async eliminarEmpresa(id: string): Promise<void> {
-    const { error } = await this.client.from('empresas').delete().eq('id', id);
+  /** Cuánto se borraría con la empresa. Solo el administrador general. */
+  async resumenEmpresa(id: string): Promise<IResumenEmpresa> {
+    const { data, error } = await this.client.rpc('admin_resumen_empresa', { p_empresa_id: id });
+    if (error) throw error;
+    return data as IResumenEmpresa;
+  }
+
+  /** Copia de todo lo de la empresa, para guardarla antes de borrarla. */
+  async exportarEmpresa(id: string): Promise<ICopiaEmpresa> {
+    const { data, error } = await this.client.rpc('admin_exportar_empresa', { p_empresa_id: id });
+    if (error) throw error;
+    return data as ICopiaEmpresa;
+  }
+
+  /** Borra la empresa y todo lo suyo; `confirmacion` es su código escrito a mano. */
+  async eliminarEmpresa(id: string, confirmacion: string): Promise<void> {
+    const { error } = await this.client.rpc('admin_eliminar_empresa', { p_empresa_id: id, p_confirmacion: confirmacion });
     if (error) throw error;
   }
 

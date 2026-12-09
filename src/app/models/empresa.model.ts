@@ -86,3 +86,50 @@ export interface EmpresaFormState {
   errores: EmpresaValidationError[];
   dirty: boolean;
 }
+/** Lo que se borraría con una empresa (admin_resumen_empresa). */
+export interface IResumenEmpresa {
+  cotizaciones: number;
+  ventas: number;
+  pagos: number;
+  salidas: number;
+  clientes: number;
+  productos: number;
+  usuarios: number;
+}
+
+const NOMBRES_RESUMEN: Record<keyof IResumenEmpresa, [string, string]> = {
+  cotizaciones: ['cotización', 'cotizaciones'],
+  ventas: ['venta', 'ventas'],
+  pagos: ['pago', 'pagos'],
+  salidas: ['salida de cantera', 'salidas de cantera'],
+  clientes: ['cliente', 'clientes'],
+  productos: ['producto', 'productos'],
+  usuarios: ['acceso de usuario', 'accesos de usuario'],
+};
+
+/** "58 cotizaciones", "1 venta"…: solo lo que hay, en este orden. */
+export function queSeBorra(resumen: IResumenEmpresa | null | undefined): string[] {
+  if (!resumen) return [];
+  return (Object.keys(NOMBRES_RESUMEN) as (keyof IResumenEmpresa)[])
+    .filter(k => Number(resumen[k]) > 0)
+    .map(k => `${resumen[k]} ${NOMBRES_RESUMEN[k][Number(resumen[k]) === 1 ? 0 : 1]}`);
+}
+
+/** El código escrito coincide con el de la empresa, sin importar mayúsculas ni espacios. */
+export function confirmaBorrado(codigo: string | null | undefined, escrito: string | null | undefined): boolean {
+  const c = (codigo ?? '').trim().toUpperCase();
+  return !!c && (escrito ?? '').trim().toUpperCase() === c;
+}
+
+/**
+ * La dirección en una sola línea. Se guarda con "\n" escrito (dos caracteres)
+ * para partirla en el PDF; aquí se muestra con " · ".
+ */
+export function direccionEnUnaLinea(direccion: string | null | undefined): string {
+  return (direccion ?? '')
+    .replace(/\\n/g, '\n')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(Boolean)
+    .join(' · ');
+}

@@ -312,6 +312,13 @@
     <main class="flex-1 layout-router-outlet app-scroll-container p-2 md:p-4" style="background: #f8fafc;">
       <router-outlet></router-outlet>
     </main>
+
+    <!-- Versión nueva lista: se aplica sola al cambiar de pantalla, o ya con este botón -->
+    <div *ngIf="pwaUpdate.updateAvailable()" class="aviso-version" role="status">
+      <i class="pi pi-sparkles"></i>
+      <span>Hay una versión nueva</span>
+      <button type="button" (click)="reloadPwaApp()">Actualizar</button>
+    </div>
   </div>
 
 </div>

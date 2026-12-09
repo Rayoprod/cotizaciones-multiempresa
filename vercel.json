@@ -10,5 +10,16 @@
       "path": "/api/latido",
       "schedule": "17 13 * * *"
     }
+  ],
+  "headers": [
+    {
+      "source": "/(ngsw.json|ngsw-worker.js|safety-worker.js|worker-basic.min.js|index.html|manifest.webmanifest)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
   ]
 }

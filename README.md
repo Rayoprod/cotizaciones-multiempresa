@@ -75,6 +75,17 @@ Lima), que ejecuta `latido()`: anota el día en la tabla `latidos`. Para revisar
 `select * from latidos order by dia desc;`. Opcional: definir `CRON_SECRET` en Vercel
 para que solo el cron pueda llamarla.
 
+### Borrar una empresa
+
+Solo el superadmin, desde Empresas. La ventana muestra cuánto se pierde (cotizaciones,
+ventas, pagos, salidas, clientes, productos, accesos), ofrece **desactivarla** en su lugar
+(no borra nada), pide **descargar una copia** antes y luego escribir el código de la
+empresa. La copia sale de `admin_exportar_empresa()`: un Excel con una hoja por tabla
+(`src/app/services/excel.ts`, sin librerías) o el JSON completo. Los archivos de Storage
+(logo, firma, comprobantes) no se borran; la copia guarda sus rutas. Lo hace
+`admin_eliminar_empresa()` en una sola transacción; la tabla `empresas` ya no acepta un
+`delete` directo. Pruebas: `supabase/pruebas_empresas.sql` (usa la empresa PRUEBAS).
+
 ## Modelo de acceso
 
 Las reglas viven en Postgres (RLS); el frontend solo esconde lo que el usuario
@@ -90,6 +101,7 @@ puede ser admin en VDC y vendedor en WM.
 | Clientes y productos (incluidos precios base) | ✓ | ✓ | ✓ |
 | Ficha, cuentas bancarias, logos, lugares de entrega y modo de IGV | ✓ | ✓ | ✗ |
 | Crear empresas y cuentas, asignar empresas y roles | ✓ | ✗ | ✗ |
+| Borrar empresas (con todo lo suyo) | ✓ | ✗ | ✗ |
 
 - `profiles.rol` solo distingue al superadmin (`'admin'`) del resto (`'usuario'`).
 - Un usuario con
