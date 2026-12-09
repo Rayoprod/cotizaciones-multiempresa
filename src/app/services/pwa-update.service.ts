@@ -1,8 +1,25 @@
 import { Injectable, Optional, signal, ApplicationRef } from '@angular/core';
+import { NavigationStart, Router } from '@angular/router';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter, first } from 'rxjs/operators';
 import { interval, concat } from 'rxjs';
 import { MessageService } from 'primeng/api';
+
+/** Cada cuánto se pregunta si hay versión nueva mientras la app está abierta. */
+const CADA_CUANTO_MS = 2 * 60 * 1000;
+/** Recién abierta: todavía no hay nada a medio hacer, se actualiza al instante. */
+const RECIEN_ABIERTA_MS = 20 * 1000;
+/** Si volvió tras estar en segundo plano este tiempo, se actualiza al volver. */
+const AUSENCIA_MS = 10 * 60 * 1000;
+
+/**
+ * ¿Se recarga ya con la versión nueva? Solo cuando no se pierde nada: recién
+ * abierta o al volver después de un buen rato. Si no, espera al próximo cambio
+ * de pantalla o a que la persona toque "Actualizar".
+ */
+export function actualizarAhora(msDesdeQueAbrio: number, msFuera = 0): boolean {
+  return msDesdeQueAbrio <= RECIEN_ABIERTA_MS || msFuera >= AUSENCIA_MS;
+}
 
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService {
@@ -10,13 +27,18 @@ export class PwaUpdateService {
   readonly canInstallPwa = signal<boolean>(false);
   readonly isCheckingForUpdate = signal<boolean>(false);
   private deferredPrompt: any = null;
+  private readonly abiertaEn = Date.now();
+  private ocultaDesde: number | null = null;
+  private recargando = false;
 
   constructor(
     private appRef: ApplicationRef,
+    private router: Router,
     @Optional() private swUpdate?: SwUpdate,
     @Optional() private messageService?: MessageService
   ) {
     this.initUpdateListener();
+    this.initNavigationUpdate();
     this.initInstallPromptListener();
     this.initPeriodicCheck();
     this.initVisibilityCheck();
@@ -29,25 +51,41 @@ export class PwaUpdateService {
     this.swUpdate.versionUpdates
       .pipe(filter((evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY'))
       .subscribe(async () => {
-        this.updateAvailable.set(true);
         try {
+          // La próxima carga ya usa la versión nueva, sea cuando sea.
           await this.swUpdate?.activateUpdate();
-          if (typeof window !== 'undefined') {
-            window.location.reload();
-          }
         } catch (err) {
-          console.error('⚠️ Error al auto-activar actualización PWA:', err);
+          console.error('No se pudo activar la versión nueva:', err);
+        }
+        this.updateAvailable.set(true);
+        if (actualizarAhora(Date.now() - this.abiertaEn)) this.recargar();
+      });
+  }
+
+  /** Al cambiar de pantalla con una versión nueva lista: se abre la pantalla ya actualizada. */
+  private initNavigationUpdate(): void {
+    this.router.events
+      .pipe(filter((e): e is NavigationStart => e instanceof NavigationStart))
+      .subscribe(e => {
+        if (this.updateAvailable() && !this.recargando && typeof window !== 'undefined') {
+          this.recargando = true;
+          window.location.assign(e.url);
         }
       });
+  }
+
+  private recargar(): void {
+    if (this.recargando || typeof window === 'undefined') return;
+    this.recargando = true;
+    window.location.reload();
   }
 
   private initPeriodicCheck(): void {
     if (!this.swUpdate?.isEnabled) return;
 
-    // Esperar a que la aplicación esté estable antes de iniciar chequeos periódicos cada 5 minutos
+    // Apenas la app está estable y luego cada 2 minutos.
     const appIsStable$ = this.appRef.isStable.pipe(filter(isStable => isStable === true), first());
-    const everyFiveMinutes$ = interval(5 * 60 * 1000);
-    const checkInterval$ = concat(appIsStable$, everyFiveMinutes$);
+    const checkInterval$ = concat(appIsStable$, interval(CADA_CUANTO_MS));
 
     checkInterval$.subscribe(async () => {
       try {
@@ -62,9 +100,17 @@ export class PwaUpdateService {
     if (typeof window === 'undefined' || !this.swUpdate?.isEnabled) return;
 
     document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState === 'visible') {
-        await this.checkForUpdateInternal();
+      if (document.visibilityState === 'hidden') {
+        this.ocultaDesde = Date.now();
+        return;
       }
+      const fuera = this.ocultaDesde ? Date.now() - this.ocultaDesde : 0;
+      this.ocultaDesde = null;
+      if (this.updateAvailable() && actualizarAhora(Infinity, fuera)) {
+        this.recargar();
+        return;
+      }
+      await this.checkForUpdateInternal();
     });
   }
 
@@ -144,12 +190,10 @@ export class PwaUpdateService {
   }
 
   reloadApp(): void {
-    if (this.swUpdate?.isEnabled) {
-      this.swUpdate.activateUpdate().then(() => {
-        window.location.reload();
-      });
+    if (this.swUpdate?.isEnabled && !this.updateAvailable()) {
+      this.swUpdate.activateUpdate().finally(() => this.recargar());
     } else {
-      window.location.reload();
+      this.recargar();
     }
   }
 }
